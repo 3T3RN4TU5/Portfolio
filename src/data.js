@@ -130,6 +130,13 @@ export const REBUILDS = [
 export const MERGED_FALLBACK = [
   {
     repo: "reticlehq/reticle",
+    number: 1737,
+    title: "The stale-response check compares paging values, not only paging names",
+    url: "https://github.com/reticlehq/reticle/pull/1737",
+    mergedAt: "2026-10-19",
+  },
+  {
+    repo: "reticlehq/reticle",
     number: 1730,
     title: "The stale-response check treats page_size and other paging spellings as pagination, not a race",
     url: "https://github.com/reticlehq/reticle/pull/1730",
