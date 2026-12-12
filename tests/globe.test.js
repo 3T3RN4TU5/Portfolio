@@ -37,3 +37,12 @@ test("arcPoint starts and ends on the sphere and rises in between", () => {
   assert.ok(close(length(arcPoint(a, b, 1)), 1));
   assert.ok(close(length(arcPoint(a, b, 0.5, 0.25)), 1.25));
 });
+
+test("landmass gives the planet both land and sea", async () => {
+  const { landmass, PROJECT_COUNT } = await import("../src/globe.js");
+  const points = fibonacciSphere(2000);
+  const land = points.filter((p) => landmass(p) > 0).length / points.length;
+  assert.ok(land > 0.2 && land < 0.7, `land covers ${Math.round(land * 100)}% of the surface`);
+  assert.ok(points.every((p) => Math.abs(landmass(p)) <= 1));
+  assert.ok(PROJECT_COUNT >= 80, "a pin for each of 80+ projects");
+});
