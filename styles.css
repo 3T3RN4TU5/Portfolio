@@ -2597,3 +2597,8 @@ h1 .gradient[style*="--w: 6"] {
     animation: none;
   }
 }
+
+/* The planet hint stays on one line. */
+.hero-art .hint {
+  white-space: nowrap;
+}
