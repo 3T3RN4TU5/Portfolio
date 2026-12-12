@@ -1,11 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#818cf8"/>
-      <stop offset=".5" stop-color="#22d3ee"/>
-      <stop offset="1" stop-color="#f472b6"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="18" fill="url(#g)"/>
-  <path d="M36 16v22a10 10 0 0 1-18 6" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+  <!-- Neobrutalist mark: a J on a yellow tile with a hard shadow, and a small pink planet. -->
+  <rect x="10" y="10" width="50" height="50" rx="9" fill="#111"/>
+  <rect x="4" y="4" width="50" height="50" rx="9" fill="#ffd23f" stroke="#111" stroke-width="4"/>
+  <path d="M30 15v21a9 9 0 0 1-17 4" fill="none" stroke="#111" stroke-width="7" stroke-linecap="square"/>
+  <circle cx="44" cy="17" r="5.5" fill="#ff6b9d" stroke="#111" stroke-width="3"/>
 </svg>

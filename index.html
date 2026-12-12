@@ -14,7 +14,8 @@
     <meta property="og:url" content="https://3t3rn4tu5.github.io/Portfolio/" />
     <meta property="og:image" content="https://3t3rn4tu5.github.io/Portfolio/assets/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#07080d" />
+    <meta name="theme-color" content="#fff4dc" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#18181b" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
     <script>
       // Set the theme before first paint so there is no flash of the wrong one.
@@ -42,13 +43,24 @@
     <div class="progress" aria-hidden="true"></div>
 
     <header class="nav">
-      <a class="logo" href="#top" aria-label="Jeevan, back to top"><span>J</span></a>
+      <a class="brand" href="#top" aria-label="Jeevan, back to top">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 64 64">
+            <path d="M33 14v23a10 10 0 0 1-19 4" />
+            <circle cx="47" cy="16" r="6" />
+          </svg>
+        </span>
+        <span class="wordmark">jeevan<span>.dev</span></span>
+      </a>
       <nav aria-label="Sections">
         <a href="#work">Work</a>
         <a href="#open-source">Open source</a>
         <a href="#about">About</a>
         <a href="#contact">Contact</a>
       </nav>
+      <button class="explore-open nav-explore" type="button" data-explore aria-label="Explore">
+        <span class="orb" aria-hidden="true"></span> <span class="label">Explore</span>
+      </button>
       <button class="theme" id="theme" type="button" aria-label="Switch theme">
         <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="4" />
@@ -76,6 +88,9 @@
           </p>
           <div class="cta">
             <a class="button primary magnetic" href="#work">See my work</a>
+            <button class="button magnetic explore-open" type="button" data-explore>
+              <span class="orb" aria-hidden="true"></span> Explore the planet
+            </button>
             <a class="button magnetic" data-link="github" href="https://github.com/3T3RN4TU5" target="_blank" rel="noopener">GitHub</a>
           </div>
           <dl class="stats">
@@ -152,11 +167,39 @@
     </main>
 
     <footer class="footer">
-      <p>© <span id="year">2026</span> Jeevan</p>
+      <p class="footer-mark"><img src="assets/favicon.svg" alt="" width="28" height="28" /> © <span id="year">2026</span> Jeevan</p>
       <p>
         Plain HTML, CSS and JavaScript: no framework, no build step.
         <a href="https://github.com/3T3RN4TU5/Portfolio" target="_blank" rel="noopener">Source</a>
       </p>
     </footer>
+
+    <dialog class="explore" id="explore" aria-labelledby="explore-title">
+      <canvas
+        id="explore-canvas"
+        role="img"
+        aria-label="A tiny planet with a glowing beacon for each project. Drag to turn it; use the arrow buttons to travel."
+      ></canvas>
+      <header class="explore-top">
+        <div>
+          <p class="kicker">Explore</p>
+          <h2 id="explore-title">A tiny planet of things I've built</h2>
+        </div>
+        <button class="explore-close" id="explore-close" type="button" aria-label="Leave the planet">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </header>
+      <aside class="explore-panel" id="explore-panel" aria-live="polite"></aside>
+      <div class="explore-controls">
+        <button type="button" id="explore-prev" aria-label="Previous stop">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+        </button>
+        <span id="explore-count">1 / 1</span>
+        <button type="button" id="explore-next" aria-label="Next stop">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+        </button>
+      </div>
+      <p class="explore-hint">drag to turn · tap a beacon · ← → to travel · Esc to leave</p>
+    </dialog>
   </body>
 </html>

@@ -1,5 +1,6 @@
 import { GITHUB_USER, LINKS, MERGED_FALLBACK, PROJECTS, REBUILDS, SKILLS, TIMELINE } from "./data.js";
 import { fetchMerged } from "./github.js";
+import { createExplore } from "./explore.js";
 import { createGlobe } from "./globe.js";
 
 const $ = (selector, scope = document) => scope.querySelector(selector);
@@ -281,6 +282,90 @@ function setUpMotion() {
   });
 }
 
+/* ---------- explore ---------- */
+
+// Every project, featured work first, as a stop on the planet.
+const PLACES = [
+  ...PROJECTS.map((project) => ({ ...project, kind: "Selected work" })),
+  ...REBUILDS.map((project) => ({ ...project, kind: "Rebuilt college project" })),
+];
+
+function explorePanel(place, index) {
+  return [
+    el("p", { class: "explore-kind" }, `${String(index + 1).padStart(2, "0")} · ${place.kind}`),
+    place.image
+      ? el("img", { class: "explore-shot", src: place.image, alt: `${place.name} screenshot`, decoding: "async", width: 1280, height: 800 })
+      : place.terminal &&
+        el(
+          "div",
+          { class: "explore-shot terminal in", "aria-hidden": "true" },
+          el("div", { class: "terminal-bar" }, el("i"), el("i"), el("i")),
+          place.terminal.map(([mark, text], i) => el("p", { style: `--line:${i}` }, el("span", { class: "mark" }, mark), el("span", {}, text))),
+        ),
+    el("h3", {}, place.name),
+    el("p", {}, place.summary),
+    place.stack && el("ul", { class: "tags", "aria-label": "Built with" }, place.stack.map((tag) => el("li", {}, tag))),
+    el(
+      "div",
+      { class: "card-links" },
+      place.live && linkButton(place.live, "Live", ARROW, place.name),
+      place.code && linkButton(place.code, "Code", CODE, place.name),
+    ),
+  ];
+}
+
+function setUpExplore() {
+  const dialog = $("#explore");
+  if (!dialog || typeof dialog.showModal !== "function") {
+    // Very old browsers: the regular sections already show everything.
+    for (const button of document.querySelectorAll("[data-explore]")) button.hidden = true;
+    return;
+  }
+  let explore;
+  const panel = $("#explore-panel");
+
+  const show = (index) => {
+    panel.classList.remove("swap");
+    void panel.offsetWidth; // restart the panel's entrance animation
+    // Drop the parts a project doesn't have (no screenshot, no stack), or they'd render as the text "undefined".
+    panel.replaceChildren(...explorePanel(PLACES[index], index).filter(Boolean));
+    panel.classList.add("swap");
+    $("#explore-count").textContent = `${index + 1} / ${PLACES.length}`;
+  };
+
+  const open = () => {
+    explore ??= createExplore($("#explore-canvas"), {
+      count: PLACES.length,
+      names: PLACES.map((place) => place.name),
+      onSelect: show,
+      reduceMotion,
+    });
+    dialog.showModal();
+    root.classList.add("exploring");
+    explore.setRunning(true);
+    show(explore.selected);
+    if (location.hash !== "#explore") history.replaceState(null, "", "#explore");
+  };
+
+  dialog.addEventListener("close", () => {
+    explore?.setRunning(false);
+    root.classList.remove("exploring");
+    if (location.hash === "#explore") history.replaceState(null, "", location.pathname + location.search);
+  });
+  dialog.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") explore.next();
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") explore.previous();
+    else return;
+    event.preventDefault();
+  });
+  for (const button of document.querySelectorAll("[data-explore]")) button.addEventListener("click", open);
+  $("#explore-close").addEventListener("click", () => dialog.close());
+  $("#explore-next").addEventListener("click", () => explore.next());
+  $("#explore-prev").addEventListener("click", () => explore.previous());
+  addEventListener("hashchange", () => location.hash === "#explore" && !dialog.open && open());
+  if (location.hash === "#explore") open();
+}
+
 /* ---------- theme ---------- */
 
 let globe;
@@ -313,5 +398,6 @@ renderStatic();
 paintThemeButton();
 setUpMotion();
 globe = createGlobe($("#globe"), { reduceMotion });
+setUpExplore();
 renderOpenSource();
 requestAnimationFrame(() => root.classList.add("ready"));

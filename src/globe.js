@@ -119,13 +119,7 @@ export function createGlobe(canvas, { reduceMotion }) {
     const turn = yaw + tiltX;
     context.clearRect(0, 0, width, height);
 
-    // Soft glow behind the sphere.
-    const glow = context.createRadialGradient(cx, cy, r * 0.2, cx, cy, r * 1.5);
-    glow.addColorStop(0, `${colors.accent}33`);
-    glow.addColorStop(1, "transparent");
     context.globalAlpha = 1;
-    context.fillStyle = glow;
-    context.fillRect(0, 0, width, height);
 
     // Latitude rings and meridians.
     for (let lat = -60; lat <= 60; lat += 30) {
@@ -179,13 +173,14 @@ export function createGlobe(canvas, { reduceMotion }) {
     const satellite = project(onOrbit((time / 2600) % (Math.PI * 2)), cx, cy, r);
     const hidden = satellite[2] < 0 && Math.hypot(satellite[0] - cx, satellite[1] - cy) < r;
     context.globalAlpha = hidden ? 0.15 : 1;
+    // A flat, outlined satellite (no glow, to match the neobrutalist style).
     context.fillStyle = colors.warm;
-    context.shadowColor = colors.warm;
-    context.shadowBlur = hidden ? 0 : 14;
+    context.strokeStyle = "#111";
+    context.lineWidth = 2;
     context.beginPath();
-    context.arc(satellite[0], satellite[1], 4, 0, Math.PI * 2);
+    context.arc(satellite[0], satellite[1], 6, 0, Math.PI * 2);
     context.fill();
-    context.shadowBlur = 0;
+    context.stroke();
     context.globalAlpha = 1;
   }
 
