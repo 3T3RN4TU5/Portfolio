@@ -38,6 +38,12 @@
   </head>
   <body>
     <a class="skip" href="#work">Skip to work</a>
+    <div class="intro" id="intro" aria-hidden="true">
+      <div class="intro-half top"></div>
+      <div class="intro-half bottom"></div>
+      <p class="intro-count"><span data-count-up>000</span><small>%</small></p>
+      <p class="intro-name">jeevan<span>.dev</span> — loading something bold</p>
+    </div>
     <div class="spotlight" aria-hidden="true"></div>
     <div class="grain" aria-hidden="true"></div>
     <div class="progress" aria-hidden="true"></div>
@@ -73,8 +79,23 @@
     <main id="top">
       <section class="hero">
         <div id="top-sentinel" aria-hidden="true"></div>
-        <div class="hero-text">
+        <div class="hero-top">
           <p class="eyebrow"><span class="pulse" aria-hidden="true"></span> Open to freelance and junior roles</p>
+          <p class="toy-hint" aria-hidden="true">grab the letters, throw them around ↓</p>
+          <button class="drop" id="drop" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>
+            Drop again
+          </button>
+        </div>
+        <div
+          class="stage"
+          id="stage"
+          data-cursor="drag"
+          role="img"
+          aria-label="The letters of my name, JEEVAN, as chunky tiles you can grab, throw and stack."
+        ></div>
+        <div class="hero-bottom">
+        <div class="hero-text">
           <h1>
             <span class="w" style="--w: 0">I</span> <span class="w" style="--w: 1">build</span>
             <span class="w" style="--w: 2">web</span> <span class="w" style="--w: 3">apps</span>
@@ -103,14 +124,34 @@
           <canvas id="globe" aria-label="A spinning wireframe globe. Drag to turn it." role="img"></canvas>
           <p class="hint">drag to spin</p>
         </div>
+        </div>
       </section>
 
-      <section id="work" class="section">
-        <header class="section-head reveal">
-          <p class="kicker">01 · Selected work</p>
-          <h2>Things I've built and shipped</h2>
-        </header>
-        <div class="projects" id="projects"></div>
+      <div class="band" aria-hidden="true">
+        <div class="band-track">
+          <span>Available for work ✶ TypeScript ✶ Next.js ✶ Three.js ✶ Supabase ✶ Open source ✶ Node ✶ </span>
+          <span>Available for work ✶ TypeScript ✶ Next.js ✶ Three.js ✶ Supabase ✶ Open source ✶ Node ✶ </span>
+        </div>
+      </div>
+
+      <section id="work" class="section work">
+        <div class="work-pin" id="work-pin">
+          <div class="work-sticky">
+            <header class="section-head work-head reveal">
+              <div>
+                <p class="kicker">01 · Selected work</p>
+                <h2>Things I've built and shipped</h2>
+              </div>
+              <p class="work-count" aria-hidden="true">
+                <span id="work-index">01</span><span class="of">/ <span id="work-total">06</span></span>
+                <span class="scroll-cue">keep scrolling →</span>
+              </p>
+            </header>
+            <div class="track-window">
+              <div class="projects" id="projects"></div>
+            </div>
+          </div>
+        </div>
 
         <header class="section-head small reveal">
           <p class="kicker">From college to now</p>
@@ -122,6 +163,13 @@
         </header>
         <div class="rebuilds" id="rebuilds"></div>
       </section>
+
+      <div class="band band-alt" aria-hidden="true">
+        <div class="band-track">
+          <span>Merged upstream ✶ Failing test first ✶ Real bugs, real fixes ✶ Read the source ✶ </span>
+          <span>Merged upstream ✶ Failing test first ✶ Real bugs, real fixes ✶ Read the source ✶ </span>
+        </div>
+      </div>
 
       <section id="open-source" class="section">
         <header class="section-head reveal">
@@ -141,13 +189,15 @@
           <p class="kicker">03 · About</p>
           <h2>How I got here</h2>
         </header>
+        <p class="statement" id="statement">
+          I like small, honest products: a price signal a farmer can trust, a game that runs on a phone, an API that tells
+          you exactly why a job failed.
+        </p>
         <div class="about-grid">
           <ol class="timeline" id="timeline"></ol>
           <div class="reveal" style="--i: 1">
             <p class="about-text">
-              I started with HTML, PHP and C in college, and the projects further up this page are where that led. These
-              days I like small, honest products: a price signal a farmer can trust, a game that runs on a phone, an API
-              that tells you exactly why a job failed.
+              I started with HTML, PHP and C in college, and the projects further up this page are where that led.
             </p>
             <p class="about-text">I care about the boring parts too: tests, accessible markup, clear errors, and pages that respect reduced motion.</p>
           </div>
@@ -155,9 +205,16 @@
         <div class="skills" id="skills" aria-label="Tools I use"></div>
       </section>
 
+      <div class="band band-big" aria-hidden="true">
+        <div class="band-track">
+          <span>Say hello ✶ Let's talk ✶ Say hello ✶ Let's talk ✶ </span>
+          <span>Say hello ✶ Let's talk ✶ Say hello ✶ Let's talk ✶ </span>
+        </div>
+      </div>
+
       <section id="contact" class="section contact reveal">
         <p class="kicker">04 · Contact</p>
-        <h2 class="big">Let's build <span class="gradient">something.</span></h2>
+        <h2 class="big shout" id="shout">Let's build <span class="gradient">something.</span></h2>
         <p>Freelance projects, junior or internship roles in full-stack web development, or an open-source issue you'd like a hand with.</p>
         <div class="cta">
           <a class="button primary magnetic" data-link="linkedin" href="#" target="_blank" rel="noopener">LinkedIn</a>

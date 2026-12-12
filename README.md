@@ -9,6 +9,8 @@ My personal site: what I've built, the open-source fixes I've had merged, and ho
 ## What's on it
 
 - **Hero** with a 3D wireframe globe drawn on a canvas: dots on a sphere, latitude and longitude lines, arcs that draw themselves between points, and a tilted orbit with a satellite. Drag it to spin; it leans toward the pointer.
+- **Toy-box hero**: the letters of my name drop in as chunky tiles with simple physics. Grab them, throw them and stack them; the little planet tile opens Explore.
+- **Showpieces**: a split-curtain intro (once per visit), a cursor that labels what you can do, marquee bands that speed up with scrolling, a project gallery that slides sideways as you scroll on wide screens, a statement that lights up word by word, and contact letters that jump. All of it steps aside for reduced motion.
 - **Explore** (button in the header and hero, or open `#explore`): the whole portfolio as a tiny planet. Every project is a glowing beacon on a lit, dotted world in a starry sky. Drag to turn it, tap a beacon or use ← → and the camera flies there, drawing your route across the surface while the project slides into a glass panel. It falls back to the regular sections where `<dialog>` isn't supported.
 - **Selected work** as cards that tilt toward the pointer with a moving glare. Backend projects without a screenshot get a little terminal that types out what the API does.
 - **Rebuilt college projects**: the first side projects, redone in 2026 with today's code.
@@ -28,6 +30,8 @@ Plain HTML, CSS and ES modules, with no framework and no build step. Hosted on G
 | `src/data.js` | Projects, rebuilds, timeline and skills: edit this to update the site |
 | `src/globe.js` | The canvas globe and its sphere maths |
 | `src/explore.js` | The Explore planet: landmarks, terrain, camera flights and the journey trail |
+| `src/stage.js` | The toy-box hero: a tiny box-physics simulation and drag-to-throw |
+| `src/flair.js` | Intro, cursor, marquee bands, sideways gallery, lit statement, jumping letters |
 | `src/github.js` | Live merged pull requests from GitHub, with caching |
 | `src/main.js` | Rendering and all the scroll and pointer motion |
 

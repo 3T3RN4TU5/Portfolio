@@ -1,6 +1,8 @@
 import { GITHUB_USER, LINKS, MERGED_FALLBACK, PROJECTS, REBUILDS, SKILLS, TIMELINE } from "./data.js";
 import { fetchMerged } from "./github.js";
 import { createExplore } from "./explore.js";
+import { playIntro, setUpBands, setUpCursor, setUpGallery, setUpStatement, splitLetters } from "./flair.js";
+import { createStage } from "./stage.js";
 import { createGlobe } from "./globe.js";
 
 const $ = (selector, scope = document) => scope.querySelector(selector);
@@ -55,8 +57,9 @@ function visual(project, index) {
 function projectCard(project, index) {
   return el(
     "article",
-    { class: `card reveal${project.featured ? " featured" : ""}`, style: `--i:${index % 3}` },
+    { class: `card reveal${project.featured ? " featured" : ""}`, style: `--i:${index % 3}`, "data-cursor": "view" },
     el("div", { class: "glare", "aria-hidden": "true" }),
+    el("span", { class: "card-no", "aria-hidden": "true" }, String(index + 1).padStart(2, "0")),
     visual(project, index),
     el(
       "div",
@@ -81,7 +84,7 @@ function projectCard(project, index) {
 function rebuildCard(project, index) {
   return el(
     "article",
-    { class: "mini reveal", style: `--i:${index}` },
+    { class: "mini reveal", style: `--i:${index}`, "data-cursor": "view" },
     el("img", { src: project.image, alt: `${project.name} screenshot`, loading: "lazy", decoding: "async", width: 1280, height: 800 }),
     el(
       "div",
@@ -400,4 +403,26 @@ setUpMotion();
 globe = createGlobe($("#globe"), { reduceMotion });
 setUpExplore();
 renderOpenSource();
-requestAnimationFrame(() => root.classList.add("ready"));
+$("#work-total").textContent = String(PROJECTS.length).padStart(2, "0");
+setUpGallery({ pin: $("#work-pin"), track: $("#projects"), counter: $("#work-index"), reduceMotion });
+setUpStatement($("#statement"), { reduceMotion });
+splitLetters($("#shout"));
+setUpBands({ reduceMotion });
+setUpCursor({ finePointer, reduceMotion });
+
+// The letters drop in once the intro curtain opens, so the fall is the first thing you see.
+const TOYS = [
+  ..."JEEVAN".split("").map((label) => ({ label })),
+  { label: "✶", shape: "star" },
+  { label: "TS", shape: "chip" },
+  { label: "{ }", shape: "chip" },
+  { label: "", shape: "planet", explore: true },
+  { label: ":)", shape: "chip" },
+];
+playIntro($("#intro"), { reduceMotion }).then(() => {
+  root.classList.add("ready");
+  const stage = createStage($("#stage"), { tiles: TOYS, reduceMotion });
+  $("#drop").addEventListener("click", () => stage.drop());
+  // The planet tile is created after setUpExplore ran, so hand its click to the Explore button.
+  $("#stage .planet")?.addEventListener("click", () => document.querySelector(".nav-explore").click());
+});
