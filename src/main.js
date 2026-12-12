@@ -144,7 +144,6 @@ function renderStatic() {
       ),
     ),
   );
-  $("#stat-live").dataset.count = [...PROJECTS, ...REBUILDS].filter((project) => project.live).length;
   for (const link of document.querySelectorAll("[data-link]")) link.href = LINKS[link.dataset.link];
   $("#year").textContent = new Date().getFullYear();
 }
@@ -177,14 +176,14 @@ function countUp(node) {
   const target = Number(node.dataset.count);
   if (!Number.isFinite(target)) return;
   if (reduceMotion.matches || node.dataset.done) {
-    node.textContent = target;
+    node.textContent = target + (node.dataset.suffix ?? "");
     return;
   }
   const start = performance.now();
-  const from = Number(node.textContent) || 0;
+  const from = parseInt(node.textContent, 10) || 0;
   const step = (now) => {
     const t = Math.min((now - start) / 1100, 1);
-    node.textContent = Math.round(from + (target - from) * (1 - (1 - t) ** 3));
+    node.textContent = Math.round(from + (target - from) * (1 - (1 - t) ** 3)) + (node.dataset.suffix ?? "");
     if (t < 1) requestAnimationFrame(step);
     else node.dataset.done = "1";
   };

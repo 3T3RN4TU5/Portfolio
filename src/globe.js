@@ -1,5 +1,5 @@
-// The hero's 3D wireframe globe on a canvas: dots on a sphere, latitude and longitude lines, a tilted
-// orbit with a satellite, and arcs that pulse between points. Drag to spin it; it keeps turning on its own.
+// The hero planet on a canvas: a cartoon world with halftone continents, a striped night side, a chunky ring,
+// labelled moons and one pin for every project. Drag to spin it; it keeps turning on its own.
 
 /** Evenly spread points on a unit sphere (Fibonacci lattice). */
 export function fibonacciSphere(count) {
@@ -32,7 +32,6 @@ export function roll([x, y, z], angle) {
   return [x * c - y * s, x * s + y * c, z];
 }
 
-const ORBIT = 1.38;
 
 /** Orthographic projection to canvas pixels; z > 0 faces the viewer. */
 export const project = ([x, y, z], cx, cy, radius) => [cx + x * radius, cy - y * radius, z];
@@ -53,14 +52,38 @@ export function arcPoint(a, b, t, lift = 0.25) {
   return [(a[0] * wa + b[0] * wb) * height, (a[1] * wa + b[1] * wb) * height, (a[2] * wa + b[2] * wb) * height];
 }
 
+/** Rough continents: > 0 is land. Smooth, seeded sine noise so the map is the same on every visit. */
+export function landmass([x, y, z]) {
+  const a = Math.sin(x * 2.6 + 0.8) * Math.sin(y * 2.3 - 0.5) * Math.sin(z * 2.4 + 1.9);
+  const b = Math.sin(x * 5.2 - z * 3.7 + 0.3) * Math.sin(y * 4.8 + x * 1.9);
+  return Math.max(-1, Math.min(1, a * 1.5 + b * 0.4 + 0.08));
+}
+
+/** How many project pins stand on the planet: one for every project I've built. */
+export const PROJECT_COUNT = 80;
+
+const RING_INNER = 1.32;
+const RING_OUTER = 1.7;
+const RING_ROLL = 0.38;
+const MOONS = [
+  { label: "TS", radius: 1.85, speed: 1 / 5200, phase: 0.4, incline: 0.25, size: 17 },
+  { label: "React", radius: 1.88, speed: 1 / 7600, phase: 2.6, incline: -0.18, size: 22 },
+  { label: "Node", radius: 1.92, speed: 1 / 6400, phase: 4.4, incline: 0.32, size: 20 },
+];
+const SPARKLES = [
+  [0.1, 0.14, 1],
+  [0.88, 0.1, 0.8],
+  [0.92, 0.72, 1.1],
+  [0.07, 0.8, 0.7],
+  [0.55, 0.06, 0.6],
+  [0.3, 0.93, 0.6],
+];
+
 export function createGlobe(canvas, { reduceMotion }) {
   const context = canvas.getContext("2d");
-  const dots = fibonacciSphere(520);
-  const arcs = Array.from({ length: 5 }, (_, i) => ({
-    a: dots[(i * 97 + 13) % dots.length],
-    b: dots[(i * 211 + 151) % dots.length],
-    offset: i / 5,
-  }));
+  const surface = fibonacciSphere(1500).map((point) => ({ point, land: landmass(point) }));
+  const pins = fibonacciSphere(PROJECT_COUNT).map((point, i) => ({ point, color: i % 5 }));
+  const home = latLng(0.42, 0.9);
   let colors = readColors();
   let size = 0;
   let ratio = 1;
@@ -75,11 +98,16 @@ export function createGlobe(canvas, { reduceMotion }) {
 
   function readColors() {
     const style = getComputedStyle(canvas);
+    const v = (name, fallback) => style.getPropertyValue(name).trim() || fallback;
     return {
-      dot: style.getPropertyValue("--globe-dot").trim() || "#a5b4fc",
-      line: style.getPropertyValue("--globe-line").trim() || "rgba(165,180,252,.35)",
-      accent: style.getPropertyValue("--globe-accent").trim() || "#22d3ee",
-      warm: style.getPropertyValue("--globe-warm").trim() || "#f472b6",
+      ink: "#111",
+      sea: v("--cyan", "#4cc9f0"),
+      land: v("--lime", "#a3e635"),
+      ring: v("--yellow", "#ffd23f"),
+      shadow: v("--hard", "#ffd23f"),
+      pins: [v("--pink", "#ff6b9d"), v("--yellow", "#ffd23f"), v("--violet", "#a78bfa"), v("--orange", "#ff8a3d"), "#fff"],
+      moons: [v("--pink", "#ff6b9d"), v("--violet", "#a78bfa"), v("--orange", "#ff8a3d")],
+      sparkle: v("--text", "#f6f3ea"),
     };
   }
 
@@ -93,20 +121,99 @@ export function createGlobe(canvas, { reduceMotion }) {
     draw(performance.now());
   }
 
-  function line(points, cx, cy, r, color, width) {
-    // Draw segment by segment so the half facing away fades out.
-    for (let i = 1; i < points.length; i++) {
-      const p = project(points[i - 1], cx, cy, r);
-      const q = project(points[i], cx, cy, r);
-      const depth = (p[2] + q[2]) / 2;
-      context.globalAlpha = depth > 0 ? 0.25 + depth * 0.75 : Math.max(0, 0.12 + depth * 0.1);
-      context.strokeStyle = color;
-      context.lineWidth = width;
+  /** The ring lies in a tilted plane that only follows the pointer lean, not the spin. */
+  const ringPoint = (t, radius, pitch) => rotate(roll([Math.cos(t) * radius, 0, Math.sin(t) * radius], RING_ROLL), tiltX, pitch - 0.12);
+
+  /** Draw the half of the ring that is behind (front = false) or in front of (front = true) the planet. */
+  function drawRing(cx, cy, r, pitch, front) {
+    const steps = 96;
+    const inner = [];
+    const outer = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = (i / steps) * Math.PI * 2;
+      inner.push(project(ringPoint(t, RING_INNER, pitch), cx, cy, r));
+      outer.push(project(ringPoint(t, RING_OUTER, pitch), cx, cy, r));
+    }
+    context.globalAlpha = 1;
+    context.lineJoin = "round";
+    for (let i = 0; i < steps; i++) {
+      const isFront = inner[i][2] + inner[i + 1][2] >= 0;
+      if (isFront !== front) continue;
+      context.fillStyle = colors.ring;
       context.beginPath();
-      context.moveTo(p[0], p[1]);
-      context.lineTo(q[0], q[1]);
+      context.moveTo(inner[i][0], inner[i][1]);
+      context.lineTo(outer[i][0], outer[i][1]);
+      context.lineTo(outer[i + 1][0], outer[i + 1][1]);
+      context.lineTo(inner[i + 1][0], inner[i + 1][1]);
+      context.closePath();
+      context.fill();
+      context.strokeStyle = colors.ring;
+      context.lineWidth = 1;
+      context.stroke(); // hides hairline seams between segments
+      // A darker groove partway across the band.
+      context.strokeStyle = "rgba(17,17,17,.35)";
+      context.lineWidth = 1.5;
+      const g = 0.62;
+      context.beginPath();
+      context.moveTo(inner[i][0] + (outer[i][0] - inner[i][0]) * g, inner[i][1] + (outer[i][1] - inner[i][1]) * g);
+      context.lineTo(inner[i + 1][0] + (outer[i + 1][0] - inner[i + 1][0]) * g, inner[i + 1][1] + (outer[i + 1][1] - inner[i + 1][1]) * g);
       context.stroke();
     }
+    // Ink edges as continuous lines over each visible run, so they read as one clean outline.
+    context.strokeStyle = colors.ink;
+    context.lineWidth = 3;
+    context.lineCap = "round";
+    for (const edge of [inner, outer]) {
+      context.beginPath();
+      let drawing = false;
+      for (let i = 0; i < steps; i++) {
+        const isFront = inner[i][2] + inner[i + 1][2] >= 0;
+        if (isFront !== front) {
+          drawing = false;
+          continue;
+        }
+        if (!drawing) context.moveTo(edge[i][0], edge[i][1]);
+        context.lineTo(edge[i + 1][0], edge[i + 1][1]);
+        drawing = true;
+      }
+      context.stroke();
+    }
+  }
+
+  function moonPosition(moon, time, pitch) {
+    const t = moon.phase + (reduceMotion.matches ? 0 : time * moon.speed * Math.PI * 2);
+    return rotate(roll([Math.cos(t) * moon.radius, 0, Math.sin(t) * moon.radius], RING_ROLL + moon.incline), tiltX, pitch - 0.12);
+  }
+
+  function drawMoon(moon, index, [x, y], cx, cy, r) {
+    const s = moon.size * (r / 140);
+    context.globalAlpha = 1;
+    context.fillStyle = colors.ink;
+    context.beginPath();
+    context.arc(x + 3, y + 3, s, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = colors.moons[index % colors.moons.length];
+    context.strokeStyle = colors.ink;
+    context.lineWidth = 2.5;
+    context.beginPath();
+    context.arc(x, y, s, 0, Math.PI * 2);
+    context.fill();
+    context.stroke();
+    context.fillStyle = colors.ink;
+    context.font = `700 ${Math.max(9, s * (moon.label.length > 2 ? 0.62 : 0.85)).toFixed(1)}px "Space Grotesk", system-ui, sans-serif`;
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillText(moon.label, x, y + 1);
+  }
+
+  function sparkle(x, y, s) {
+    context.beginPath();
+    context.moveTo(x, y - s);
+    context.quadraticCurveTo(x, y, x + s, y);
+    context.quadraticCurveTo(x, y, x, y + s);
+    context.quadraticCurveTo(x, y, x - s, y);
+    context.quadraticCurveTo(x, y, x, y - s);
+    context.fill();
   }
 
   function draw(time) {
@@ -114,74 +221,136 @@ export function createGlobe(canvas, { reduceMotion }) {
     const height = canvas.height / ratio;
     const cx = width / 2;
     const cy = height / 2;
-    const r = size * 0.33;
-    const pitch = -0.38 + tiltY;
+    const r = size * 0.25;
+    const pitch = -0.32 + tiltY;
     const turn = yaw + tiltX;
     context.clearRect(0, 0, width, height);
-
     context.globalAlpha = 1;
 
-    // Latitude rings and meridians.
-    for (let lat = -60; lat <= 60; lat += 30) {
-      const ring = [];
-      for (let lng = 0; lng <= 360; lng += 8) ring.push(rotate(latLng((lat * Math.PI) / 180, (lng * Math.PI) / 180), turn, pitch));
-      line(ring, cx, cy, r, colors.line, 1);
-    }
-    for (let lng = 0; lng < 180; lng += 30) {
-      const meridian = [];
-      for (let lat = 0; lat <= 360; lat += 8) {
-        const a = (lat * Math.PI) / 180;
-        const m = (lng * Math.PI) / 180;
-        meridian.push(rotate([Math.sin(a) * Math.sin(m), Math.cos(a), Math.sin(a) * Math.cos(m)], turn, pitch));
-      }
-      line(meridian, cx, cy, r, colors.line, 1);
-    }
+    // Twinkling sparkles in the background.
+    context.fillStyle = colors.sparkle;
+    SPARKLES.forEach(([sx, sy, scale], i) => {
+      const pulse = reduceMotion.matches ? 1 : 0.6 + 0.4 * Math.sin(time / 600 + i * 1.7);
+      sparkle(sx * width, sy * height, 7 * scale * pulse);
+    });
 
-    // Dots: bigger and brighter on the near side.
-    context.fillStyle = colors.dot;
-    for (const dot of dots) {
-      const [x, y, z] = project(rotate(dot, turn, pitch), cx, cy, r);
-      context.globalAlpha = z > 0 ? 0.35 + z * 0.65 : 0.08;
-      context.beginPath();
-      context.arc(x, y, z > 0 ? 1 + z * 1.2 : 0.8, 0, Math.PI * 2);
-      context.fill();
-    }
+    // Moons and ring behind the planet.
+    const moons = MOONS.map((moon, i) => ({ moon, i, p: moonPosition(moon, time, pitch) }));
+    for (const { moon, i, p } of moons) if (p[2] < 0) drawMoon(moon, i, project(p, cx, cy, r), cx, cy, r);
+    drawRing(cx, cy, r, pitch, false);
 
-    // Arcs that draw themselves between points, then fade.
-    for (const arc of arcs) {
-      const phase = ((time / 4200 + arc.offset) % 1) * 1.6;
-      const end = Math.min(phase, 1);
-      const start = Math.max(0, phase - 0.6);
-      const points = [];
-      for (let t = start; t <= end; t += 0.04) points.push(rotate(arcPoint(arc.a, arc.b, t), turn, pitch));
-      if (points.length > 1) line(points, cx, cy, r, colors.accent, 1.8);
-      if (end < 1 && points.length) {
-        const [x, y, z] = project(points[points.length - 1], cx, cy, r);
-        context.globalAlpha = z > 0 ? 1 : 0.2;
-        context.fillStyle = colors.accent;
-        context.beginPath();
-        context.arc(x, y, 2.6, 0, Math.PI * 2);
-        context.fill();
-      }
-    }
-
-    // An orbit ring, rolled sideways so it reads as an open ellipse, with a satellite riding it.
-    const onOrbit = (t) => rotate(roll([Math.cos(t) * ORBIT, 0, Math.sin(t) * ORBIT], 0.42), turn * 0.35, pitch - 0.3);
-    const orbit = [];
-    for (let a = 0; a <= 360; a += 6) orbit.push(onOrbit((a * Math.PI) / 180));
-    line(orbit, cx, cy, r, colors.warm, 1.2);
-    const satellite = project(onOrbit((time / 2600) % (Math.PI * 2)), cx, cy, r);
-    const hidden = satellite[2] < 0 && Math.hypot(satellite[0] - cx, satellite[1] - cy) < r;
-    context.globalAlpha = hidden ? 0.15 : 1;
-    // A flat, outlined satellite (no glow, to match the neobrutalist style).
-    context.fillStyle = colors.warm;
-    context.strokeStyle = "#111";
-    context.lineWidth = 2;
+    // Hard offset shadow, then the ocean.
+    context.fillStyle = colors.shadow;
     context.beginPath();
-    context.arc(satellite[0], satellite[1], 6, 0, Math.PI * 2);
+    context.arc(cx + 8, cy + 8, r, 0, Math.PI * 2);
     context.fill();
+    context.fillStyle = colors.sea;
+    context.beginPath();
+    context.arc(cx, cy, r, 0, Math.PI * 2);
+    context.fill();
+
+    context.save();
+    context.beginPath();
+    context.arc(cx, cy, r, 0, Math.PI * 2);
+    context.clip();
+
+    // Continents as chunky halftone dots; the sea gets faint ripples.
+    const dot = Math.max(1.6, r / 52);
+    for (const { point, land } of surface) {
+      const [x, y, z] = project(rotate(point, turn, pitch), cx, cy, r);
+      if (z <= 0) continue;
+      if (land > 0) {
+        context.fillStyle = colors.land;
+        context.beginPath();
+        context.arc(x, y, dot * (0.75 + Math.min(land, 0.6)) * (0.55 + z * 0.45), 0, Math.PI * 2);
+        context.fill();
+      } else if (land < -0.55) {
+        context.fillStyle = "rgba(255,255,255,.35)";
+        context.fillRect(x - dot * 0.4, y - 0.5, dot * 0.8, 1);
+      }
+    }
+
+    // The night side: a crescent of diagonal ink stripes.
+    context.beginPath();
+    context.rect(cx - r, cy - r, r * 2, r * 2);
+    context.arc(cx - r * 0.32, cy - r * 0.3, r * 1.12, 0, Math.PI * 2);
+    context.clip("evenodd");
+    context.strokeStyle = "rgba(17,17,17,.45)";
+    context.lineWidth = Math.max(2, r / 40);
+    const gap = Math.max(6, r / 16);
+    context.beginPath();
+    for (let k = -r * 2; k < r * 2; k += gap) {
+      context.moveTo(cx + k - r, cy + r);
+      context.lineTo(cx + k + r, cy - r);
+    }
     context.stroke();
+    context.restore();
+
+    // One pin for every project, standing up off the surface.
+    const pinLift = 1 + 10 / r;
+    for (const pin of pins) {
+      const base = rotate(pin.point, turn, pitch);
+      if (base[2] < 0.25) continue;
+      const tip = project(base.map((c) => c * pinLift), cx, cy, r);
+      const foot = project(base, cx, cy, r);
+      context.globalAlpha = Math.min(1, base[2] * 2.2);
+      context.strokeStyle = colors.ink;
+      context.lineWidth = 1.5;
+      context.beginPath();
+      context.moveTo(foot[0], foot[1]);
+      context.lineTo(tip[0], tip[1]);
+      context.stroke();
+      context.fillStyle = colors.pins[pin.color];
+      context.beginPath();
+      context.arc(tip[0], tip[1], Math.max(2.2, r / 48), 0, Math.PI * 2);
+      context.fill();
+      context.stroke();
+    }
     context.globalAlpha = 1;
+
+    // Outline.
+    context.strokeStyle = colors.ink;
+    context.lineWidth = 4;
+    context.beginPath();
+    context.arc(cx, cy, r, 0, Math.PI * 2);
+    context.stroke();
+
+    // A "hi!" flag planted at home.
+    const homeNow = rotate(home, turn, pitch);
+    if (homeNow[2] > 0.05) {
+      const foot = project(homeNow, cx, cy, r);
+      const top = project(homeNow.map((c) => c * (1 + 34 / r)), cx, cy, r);
+      context.globalAlpha = Math.min(1, homeNow[2] * 3);
+      context.strokeStyle = colors.ink;
+      context.lineWidth = 3;
+      context.beginPath();
+      context.moveTo(foot[0], foot[1]);
+      context.lineTo(top[0], top[1]);
+      context.stroke();
+      const wave = reduceMotion.matches ? 0 : Math.sin(time / 260) * 2;
+      const fw = 30;
+      const fh = 20;
+      context.fillStyle = colors.pins[0];
+      context.lineWidth = 2.5;
+      context.beginPath();
+      context.moveTo(top[0], top[1]);
+      context.lineTo(top[0] + fw, top[1] + wave);
+      context.lineTo(top[0] + fw, top[1] + fh + wave);
+      context.lineTo(top[0], top[1] + fh);
+      context.closePath();
+      context.fill();
+      context.stroke();
+      context.fillStyle = colors.ink;
+      context.font = '700 12px "Space Grotesk", system-ui, sans-serif';
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText("hi!", top[0] + fw / 2, top[1] + fh / 2 + wave / 2);
+      context.globalAlpha = 1;
+    }
+
+    // Ring and moons in front.
+    drawRing(cx, cy, r, pitch, true);
+    for (const { moon, i, p } of moons) if (p[2] >= 0) drawMoon(moon, i, project(p, cx, cy, r), cx, cy, r);
   }
 
   function tick(time) {
