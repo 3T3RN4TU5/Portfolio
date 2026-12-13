@@ -57,7 +57,7 @@ function visual(project, index) {
 function projectCard(project, index) {
   return el(
     "article",
-    { class: `card reveal${project.featured ? " featured" : ""}`, style: `--i:${index % 3}`, "data-cursor": "view" },
+    { class: `card reveal${project.featured ? " featured" : ""}`, style: `--i:${index % 3}` },
     el("div", { class: "glare", "aria-hidden": "true" }),
     el("span", { class: "card-no", "aria-hidden": "true" }, String(index + 1).padStart(2, "0")),
     visual(project, index),
@@ -84,7 +84,7 @@ function projectCard(project, index) {
 function rebuildCard(project, index) {
   return el(
     "article",
-    { class: "mini reveal", style: `--i:${index}`, "data-cursor": "view" },
+    { class: "mini reveal", style: `--i:${index}` },
     el("img", { src: project.image, alt: `${project.name} screenshot`, loading: "lazy", decoding: "async", width: 1280, height: 800 }),
     el(
       "div",

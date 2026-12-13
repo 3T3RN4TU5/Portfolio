@@ -123,6 +123,7 @@ export function createStage(container, { tiles, reduceMotion }) {
       el.tabIndex = -1;
       el.setAttribute("aria-hidden", "true");
       el.title = "Explore the planet";
+      el.dataset.cursor = "explore";
     }
     if (tile.label) el.append(tile.label);
     container.append(el);

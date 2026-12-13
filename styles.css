@@ -2602,3 +2602,10 @@ h1 .gradient[style*="--w: 6"] {
 .hero-art .hint {
   white-space: nowrap;
 }
+
+/* Longer cursor labels (explore, open ↗, throw!) fit inside the ring. */
+.cursor span {
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
