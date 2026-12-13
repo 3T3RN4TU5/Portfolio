@@ -40,39 +40,102 @@ export function playIntro(intro, { reduceMotion }) {
   });
 }
 
-/** A ring that trails the pointer and grows into a label over things marked `data-cursor`. */
+/**
+ * What the cursor should say over `target`: null for nothing (a small dot), "" for a plain link ring, or a word.
+ * The nearest interactive thing wins, so a link inside a draggable area still reads as a link.
+ */
+export function cursorLabel(target) {
+  const hit = target?.closest?.("[data-cursor], a[href], button, summary, [role='button']");
+  if (!hit) return null;
+  if (hit.dataset?.cursor !== undefined) return hit.dataset.cursor;
+  if (hit.matches?.("a[target='_blank']")) return "open ↗";
+  return "";
+}
+
+/** A ring that trails the pointer and grows into a label over things marked `data-cursor`. Mouse only. */
 export function setUpCursor({ finePointer, reduceMotion }) {
-  if (!finePointer.matches || reduceMotion.matches) return;
   const ring = document.createElement("div");
   ring.className = "cursor";
   ring.setAttribute("aria-hidden", "true");
   const label = document.createElement("span");
   ring.append(label);
   document.body.append(ring);
-  let x = innerWidth / 2;
-  let y = innerHeight / 2;
-  let cx = x;
-  let cy = y;
-  addEventListener("pointermove", (event) => {
-    x = event.clientX;
-    y = event.clientY;
-    ring.classList.add("on");
-    const target = event.target.closest?.("[data-cursor], a, button");
-    const text = target?.closest("[data-cursor]")?.dataset.cursor ?? (target ? "" : null);
+
+  let x = 0;
+  let y = 0;
+  let cx = 0;
+  let cy = 0;
+  let placed = false;
+  let frame = 0;
+  const enabled = () => finePointer.matches && !reduceMotion.matches;
+
+  function hide() {
+    ring.classList.remove("on", "press");
+    placed = false; // next time, appear under the pointer instead of flying in from where it left
+  }
+
+  /** A modal <dialog> sits in the top layer above everything, so the ring has to live inside it while it's open. */
+  function home() {
+    const parent = document.querySelector("dialog[open]") ?? document.body;
+    if (ring.parentElement !== parent) parent.append(ring);
+  }
+
+  function update(target) {
+    const heldTile = document.querySelector(".tile.held");
+    const text = heldTile ? "throw!" : cursorLabel(target);
     ring.classList.toggle("big", Boolean(text));
     ring.classList.toggle("link", text === "");
-    label.textContent = text ?? "";
-  });
-  document.addEventListener("pointerleave", () => ring.classList.remove("on"));
-  addEventListener("pointerdown", () => ring.classList.add("press"));
-  addEventListener("pointerup", () => ring.classList.remove("press"));
-  const follow = () => {
-    cx += (x - cx) * 0.2;
-    cy += (y - cy) * 0.2;
+    if (text) label.textContent = text;
+  }
+
+  function follow() {
+    cx += (x - cx) * 0.25;
+    cy += (y - cy) * 0.25;
     ring.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
-    requestAnimationFrame(follow);
-  };
-  follow();
+    // Stop the loop once it has caught up, rather than running every frame forever.
+    frame = Math.abs(x - cx) + Math.abs(y - cy) > 0.2 ? requestAnimationFrame(follow) : 0;
+  }
+
+  addEventListener(
+    "pointermove",
+    (event) => {
+      // Touch and pen moves (on hybrid laptops, say) shouldn't drag a mouse cursor around.
+      if (event.pointerType !== "mouse" || !enabled()) return hide();
+      x = event.clientX;
+      y = event.clientY;
+      if (!placed) {
+        cx = x;
+        cy = y;
+        placed = true;
+      }
+      // Released outside the window? The pointerup never arrived, so let go here.
+      if (event.buttons === 0) ring.classList.remove("press");
+      home();
+      ring.classList.add("on");
+      update(event.target);
+      if (!frame) frame = requestAnimationFrame(follow);
+    },
+    { passive: true },
+  );
+  // Scrolling moves the page under a still pointer, so look again at what's under it.
+  addEventListener(
+    "scroll",
+    () => {
+      if (ring.classList.contains("on")) update(document.elementFromPoint(x, y));
+    },
+    { passive: true },
+  );
+  addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse") ring.classList.add("press");
+  });
+  for (const type of ["pointerup", "pointercancel"]) addEventListener(type, () => ring.classList.remove("press"));
+  document.documentElement.addEventListener("mouseleave", hide);
+  addEventListener("blur", hide);
+  finePointer.addEventListener("change", hide);
+  reduceMotion.addEventListener("change", hide);
+  for (const dialog of document.querySelectorAll("dialog")) {
+    new MutationObserver(home).observe(dialog, { attributes: true, attributeFilter: ["open"] });
+  }
 }
 
 /** Marquee bands drift on their own and surge with scroll speed. */
