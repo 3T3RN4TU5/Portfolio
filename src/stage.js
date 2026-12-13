@@ -14,6 +14,9 @@ const MAX_SPEED = 42;
  */
 export function step(bodies, bounds, dt = 1) {
   for (const b of bodies) {
+    // Where it was before this frame, so collisions can tell a landing from a side hit.
+    b.px = b.x;
+    b.py = b.y;
     if (b.held) continue;
     b.vy = Math.min(b.vy + GRAVITY * dt, MAX_SPEED);
     b.vx = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, b.vx * AIR));
@@ -51,11 +54,12 @@ function walls(b, { w, h }) {
     b.x = w - b.w;
     if (b.vx > 0) b.vx = -b.vx * RESTITUTION;
   }
-  // A loose ceiling well above the stage, so a hard throw comes back down.
+  // A loose ceiling well above the stage, so a hard throw comes back down. It only stops tiles on their way up:
+  // the drop-in starts higher than this on short stages, and clamping those squashed them all to one height.
   const ceiling = -h * 1.5;
-  if (b.y < ceiling) {
+  if (b.y < ceiling && b.vy < 0) {
     b.y = ceiling;
-    if (b.vy < 0) b.vy = 0;
+    b.vy = 0;
   }
 }
 
@@ -68,13 +72,22 @@ function collide(a, b) {
   const shareA = a.held ? 0 : b.held ? 1 : 0.5;
   const shareB = 1 - shareA;
 
-  if (ox < oy) {
+  // Pick the axis from how they met: if they were apart vertically last frame, this is a landing, even when a
+  // fast tile sank deeper than it overlaps sideways (that used to shove a row of letters apart). Otherwise fall
+  // back to the shallower overlap.
+  const was = (p, size, q, other) => Math.min(p + size, q + other) - Math.max(p, q) > 0;
+  const metFromAbove = a.py !== undefined && was(a.px, a.w, b.px, b.w) && !was(a.py, a.h, b.py, b.h);
+  const metFromSide = a.py !== undefined && was(a.py, a.h, b.py, b.h) && !was(a.px, a.w, b.px, b.w);
+  if (metFromSide || (!metFromAbove && ox < oy)) {
     const dir = a.x + a.w / 2 < b.x + b.w / 2 ? -1 : 1;
     a.x += dir * ox * shareA;
     b.x -= dir * ox * shareB;
     bounce(a, b, "vx", dir);
   } else {
-    const dir = a.y + a.h / 2 < b.y + b.h / 2 ? -1 : 1;
+    // On a slow frame a falling tile can sink past the middle of the one it hit, so when they met from above, the
+    // one that was higher a frame ago stays on top.
+    const [ay, by] = metFromAbove ? [a.py, b.py] : [a.y, b.y];
+    const dir = ay + a.h / 2 < by + b.h / 2 ? -1 : 1;
     const top = dir < 0 ? a : b;
     const bottom = top === a ? b : a;
     let topShare = top === a ? shareA : shareB;
@@ -140,7 +153,11 @@ export function createStage(container, { tiles, reduceMotion }) {
     const scaleX = bounds.w ? box.width / bounds.w : 1;
     bounds = { w: box.width, h: box.height };
     const letters = bodies.filter((b) => !b.tile.shape).length;
-    const unit = Math.max(44, Math.min(170, (box.width * (box.width < 560 ? 0.95 : 0.86)) / letters));
+    // The name has to fit on the floor in one row, gaps included, or the walls squeeze it
+    // and a letter pops up on top of its neighbour (it did at 375px wide).
+    const gap = Math.max(3, box.width * 0.012);
+    const fits = (box.width - gap * (letters + 1)) / letters;
+    const unit = Math.max(40, Math.min(170, fits, (box.width * (box.width < 560 ? 0.95 : 0.86)) / letters));
     for (const b of bodies) {
       const big = !b.tile.shape;
       const nextW = big ? unit : unit * 0.62;
