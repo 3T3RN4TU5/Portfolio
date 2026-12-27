@@ -2609,3 +2609,40 @@ h1 .gradient[style*="--w: 6"] {
   letter-spacing: 0.06em;
   white-space: nowrap;
 }
+
+/* =====================================================================
+   Mobile fixes
+   ===================================================================== */
+/* The tilted bands are wider than the screen on purpose. Clip them at the
+   root so phones don't widen the page (which also stretched the fixed nav
+   past the right edge). clip, unlike hidden, keeps position: sticky working. */
+html,
+body {
+  overflow-x: clip;
+}
+
+/* Small phones (320-380px): the three links squeezed the Explore and theme buttons into
+   22px slivers. Keep the round buttons whole and tighten the links instead. */
+@media (max-width: 380px) {
+  .nav {
+    gap: 4px;
+    padding-left: 8px;
+  }
+  .nav > .brand,
+  .nav > button {
+    flex-shrink: 0;
+  }
+  .nav nav a {
+    padding: 8px 4px;
+    font-size: 0.85rem;
+  }
+}
+
+/* The footer's inline link was a 17px-tall tap target. Pad it on touch screens without moving the text. */
+@media (pointer: coarse) {
+  .footer p a {
+    display: inline-block;
+    padding-block: 12px;
+    margin-block: -12px;
+  }
+}
